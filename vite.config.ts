@@ -11,6 +11,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      /** Emit under /assets/ so Vercel SPA rewrites (excluding /assets/*) do not serve index.html for the SW. */
+      filename: "assets/sw.js",
       includeAssets: ["favicon.svg", "icons/*.png"],
       manifest: {
         name: "SMARTCUT – Furniture Design & Cutting Optimizer",

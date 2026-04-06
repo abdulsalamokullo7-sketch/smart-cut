@@ -5,9 +5,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/:path*",
-      "destination": "/index.html",
-      "missing": [{ "type": "file", "value": "/:path*" }]
+      "source": "/((?!assets/).*)",
+      "destination": "/index.html"
     }
   ]
 }

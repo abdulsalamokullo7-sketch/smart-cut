@@ -31,7 +31,7 @@ Output is in `dist/`.
 
 ## Vercel
 
-The repo includes `vercel.json`: install uses `npm install --include=dev` so TypeScript, Vite, and Tailwind are always installed for the build, and SPA routes fall back to `index.html` (except `/assets/*`).
+The repo includes `vercel.json`: install uses `npm install --include=dev` so TypeScript, Vite, and Tailwind are always installed for the build. SPA routes fall back to `index.html` for paths outside `/assets/*`. The service worker is emitted as `assets/sw.js` so it is not caught by that rewrite.
 
 ## Architecture notes (future)
 
