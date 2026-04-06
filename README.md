@@ -27,7 +27,11 @@ Output is in `dist/`.
 2. `vite-plugin-pwa` registers a service worker that caches built assets. After the first successful load, revisits work offline for cached URLs.
 3. Projects are stored in **IndexedDB** (`smartcut-db`) via Dexie, not in the service worker cache—data stays on the device.
 4. **Install**: use the browser “Install app” / “Add to Home Screen” action when prompted (Chrome, Edge, Safari on iOS, etc.).
-5. **Icons**: `npm install` runs `scripts/write-pwa-icons.mjs` and writes placeholder PNGs under `public/icons/`. Replace `icon-192.png` and `icon-512.png` with branded artwork if you like.
+5. **Icons**: Placeholder PNGs live under `public/icons/`. To regenerate them locally, run `npm run icons`. Replace `icon-192.png` and `icon-512.png` with branded artwork if you like.
+
+## Vercel
+
+The repo includes `vercel.json`: install uses `npm install --include=dev` so TypeScript, Vite, and Tailwind are always installed for the build, and SPA routes fall back to `index.html` (except `/assets/*`).
 
 ## Architecture notes (future)
 
