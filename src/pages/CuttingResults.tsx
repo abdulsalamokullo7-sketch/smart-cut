@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CuttingLayoutCanvas } from "@/components/CuttingLayoutCanvas";
-import { optimizeCutting } from "@/engine/packing";
+import { optimizeCutting, type PartInput } from "@/engine/packing";
 import { SHEET_HEIGHT_MM, SHEET_WIDTH_MM } from "@/engine/types";
 import { downloadBomCsv } from "@/export/bomExport";
 import { downloadLayoutPdf, downloadSummaryTxt } from "@/export/pdfExport";

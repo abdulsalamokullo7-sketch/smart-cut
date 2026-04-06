@@ -120,9 +120,8 @@ export const CuttingLayoutCanvas = forwardRef<
 
     let totalH = PAD_PX;
     for (const m of result.byMaterial) {
-      for (const s of m.sheets) {
-        totalH += HEADER_PX + SHEET_HEIGHT_MM * scale + GAP_PX;
-      }
+      totalH +=
+        m.sheets.length * (HEADER_PX + SHEET_HEIGHT_MM * scale + GAP_PX);
     }
     totalH += PAD_PX;
 

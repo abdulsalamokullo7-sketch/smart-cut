@@ -68,6 +68,7 @@ export function ProjectEditor() {
 
   async function onAddPart(e: React.FormEvent) {
     e.preventDefault();
+    if (!id) return;
     const w = Number(form.widthMm);
     const h = Number(form.heightMm);
     const q = Math.max(1, Math.floor(Number(form.quantity) || 1));
