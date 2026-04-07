@@ -12,3 +12,9 @@ body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
 }
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+}

@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { v4 as uuidv4 } from "uuid";
-import { db, type ProjectPartRow, type ProjectRecord } from "@/lib/db";
+import {
+  DEFAULT_SHEET_HEIGHT_MM,
+  DEFAULT_SHEET_WIDTH_MM,
+} from "@/engine/sheet";
 import type { MaterialType } from "@/engine/types";
+import { db, type ProjectPartRow, type ProjectRecord } from "@/lib/db";
 
 interface ProjectState {
   projects: ProjectRecord[];
@@ -35,7 +39,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   hydrate: async () => {
     const rows = await db.projects.orderBy("updatedAt").reverse().toArray();
-    set({ projects: rows, hydrated: true });
+    set({
+      projects: rows.map((row) => ({
+        ...row,
+        kerfMm: row.kerfMm ?? 3,
+        sheetWidthMm: row.sheetWidthMm ?? DEFAULT_SHEET_WIDTH_MM,
+        sheetHeightMm: row.sheetHeightMm ?? DEFAULT_SHEET_HEIGHT_MM,
+        costPerSheet: row.costPerSheet ?? 0,
+      })),
+      hydrated: true,
+    });
   },
 
   createProject: async (name: string) => {
@@ -45,6 +58,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       name: name.trim() || "Untitled project",
       updatedAt: Date.now(),
       parts: [],
+      kerfMm: 3,
+      sheetWidthMm: DEFAULT_SHEET_WIDTH_MM,
+      sheetHeightMm: DEFAULT_SHEET_HEIGHT_MM,
+      costPerSheet: 0,
     };
     await persist(project);
     await get().hydrate();

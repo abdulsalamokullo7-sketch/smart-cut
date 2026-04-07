@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProjectStore } from "@/store/useProjectStore";
 
+const btnPrimary =
+  "min-h-[52px] px-8 rounded-xl bg-workshop-700 text-white text-lg font-semibold shadow hover:bg-workshop-800 active:bg-workshop-900 transition-colors";
+const btnCard =
+  "min-h-[48px] px-5 rounded-xl inline-flex items-center justify-center text-base font-semibold transition-colors";
+const btnDanger =
+  "min-h-[44px] px-4 rounded-xl text-base font-medium text-red-700 hover:bg-red-50";
+
 export function Dashboard() {
   const { projects, hydrated, hydrate, createProject, deleteProject } =
     useProjectStore();
@@ -21,66 +28,59 @@ export function Dashboard() {
 
   if (!hydrated) {
     return (
-      <div className="rounded-xl border border-workshop-200 bg-white p-8 text-center text-slate-600">
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-lg text-slate-600">
         Loading projects…
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-2xl border border-workshop-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-workshop-900 mb-1">
-          Project dashboard
+    <div className="space-y-10">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
+          Projects
         </h1>
-        <p className="text-slate-600 mb-6">
-          Create a project, add parts, then run the cutting optimizer. Data stays
-          on this device.
+        <p className="text-slate-600 text-lg mb-8 max-w-2xl">
+          Create a job, add parts, then open cutting results. Everything stays on
+          this computer.
         </p>
         <form
           onSubmit={onCreate}
-          className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
+          className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-end max-w-3xl"
         >
           <label className="flex-1 block">
-            <span className="text-sm font-medium text-slate-700 mb-1 block">
+            <span className="text-sm font-semibold text-slate-700 mb-2 block">
               New project name
             </span>
             <input
-              className="w-full rounded-lg border border-workshop-300 bg-workshop-50 px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-workshop-500"
-              placeholder="e.g. Bedroom wardrobe"
+              className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-4 text-lg outline-none focus:border-workshop-500 focus:ring-0 transition-colors"
+              placeholder="e.g. Kitchen cabinets"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <button
-            type="submit"
-            className="rounded-lg bg-workshop-700 text-white font-semibold px-6 py-3 hover:bg-workshop-800 shadow"
-          >
+          <button type="submit" className={btnPrimary}>
             Create project
           </button>
         </form>
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-workshop-900 mb-4">
-          Saved projects
-        </h2>
+        <h2 className="text-lg font-bold text-slate-800 mb-5">Saved projects</h2>
         {projects.length === 0 ? (
-          <p className="text-slate-600">
-            No projects yet. Create one above to get started.
+          <p className="text-slate-600 text-lg">
+            No projects yet. Create one above.
           </p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid gap-5 sm:grid-cols-2">
             {projects.map((p) => (
               <li
                 key={p.id}
-                className="rounded-xl border border-workshop-200 bg-white p-5 shadow-sm flex flex-col gap-3"
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-5"
               >
                 <div>
-                  <div className="font-semibold text-lg text-workshop-900">
-                    {p.name}
-                  </div>
-                  <div className="text-sm text-slate-500">
+                  <div className="font-bold text-xl text-slate-900">{p.name}</div>
+                  <div className="text-sm text-slate-500 mt-1">
                     {p.parts.length} part{p.parts.length === 1 ? "" : "s"} ·
                     updated{" "}
                     {new Date(p.updatedAt).toLocaleString(undefined, {
@@ -89,22 +89,22 @@ export function Dashboard() {
                     })}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 mt-auto">
+                <div className="flex flex-wrap gap-3 mt-auto">
                   <Link
                     to={`/project/${p.id}`}
-                    className="inline-flex items-center justify-center rounded-lg bg-workshop-600 text-white px-4 py-2 text-sm font-medium hover:bg-workshop-700"
+                    className={`${btnCard} bg-workshop-600 text-white hover:bg-workshop-700`}
                   >
                     Open / edit
                   </Link>
                   <Link
                     to={`/project/${p.id}/cutting`}
-                    className="inline-flex items-center justify-center rounded-lg border border-workshop-400 text-workshop-800 px-4 py-2 text-sm font-medium hover:bg-workshop-50"
+                    className={`${btnCard} border-2 border-workshop-500 text-workshop-900 hover:bg-workshop-50`}
                   >
                     Cutting results
                   </Link>
                   <button
                     type="button"
-                    className="inline-flex items-center justify-center rounded-lg text-red-700 px-4 py-2 text-sm font-medium hover:bg-red-50 ml-auto"
+                    className={`${btnDanger} ml-auto`}
                     onClick={() => {
                       if (
                         confirm(

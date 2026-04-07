@@ -36,7 +36,7 @@ export function downloadBomCsv(
   const blob = new Blob([rows.join("\n")], {
     type: "text/csv;charset=utf-8",
   });
-  const safe = projectName.replace(/[^\w\-]+/g, "-").slice(0, 48) || "project";
+  const safe = projectName.replace(/[^\w-]+/g, "-").slice(0, 48) || "project";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

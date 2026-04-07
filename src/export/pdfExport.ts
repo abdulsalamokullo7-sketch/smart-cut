@@ -1,41 +1,76 @@
 import { jsPDF } from "jspdf";
-import {
-  SHEET_HEIGHT_MM,
-  SHEET_WIDTH_MM,
-  type OptimizationResult,
-} from "@/engine/types";
+import type { OptimizationResult } from "@/engine/types";
+import { renderCuttingLayoutToCanvas } from "@/lib/cuttingLayoutDraw";
+
+export interface LayoutPdfOptions {
+  costPerSheet?: number;
+  totalProjectCost?: number;
+}
 
 export function downloadLayoutPdf(
-  canvas: HTMLCanvasElement,
   projectName: string,
-  result: OptimizationResult
+  result: OptimizationResult,
+  options?: LayoutPdfOptions
 ): void {
+  const canvas = document.createElement("canvas");
+  renderCuttingLayoutToCanvas(canvas, {
+    result,
+    maxWidth: 1180,
+    zoom: 1,
+    variant: "print",
+    dpr: 2,
+  });
+
+  if (canvas.width < 2 || canvas.height < 2) {
+    console.warn("SmartCut: layout canvas empty for PDF");
+    return;
+  }
+
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
   const margin = 12;
   let y = margin;
 
-  pdf.setFontSize(16);
-  pdf.setTextColor(21, 128, 61);
-  pdf.text("SMARTCUT – Cutting layout", margin, y);
-  y += 8;
-  pdf.setFontSize(11);
-  pdf.setTextColor(40, 40, 40);
-  pdf.text(`Project: ${projectName}`, margin, y);
-  y += 6;
-  pdf.text(
-    `Sheets: ${result.totalSheets} | Waste: ${result.totalWastePercent.toFixed(1)}% | Efficiency: ${result.overallEfficiencyPercent.toFixed(1)}%`,
-    margin,
-    y
-  );
-  y += 10;
+  pdf.setFillColor(255, 255, 255);
+  pdf.rect(0, 0, pageW, pageH, "F");
 
-  const imgData = canvas.toDataURL("image/png");
-  const pageH = pdf.internal.pageSize.getHeight();
+  pdf.setFontSize(15);
+  pdf.setTextColor(21, 128, 61);
+  pdf.text("SmartCut — Cutting layout", margin, y);
+  y += 7;
+  pdf.setFontSize(10);
+  pdf.setTextColor(35, 35, 35);
+  pdf.text(`Project: ${projectName}`, margin, y);
+  y += 5;
+
+  const statsLine =
+    `Sheet ${result.sheetWidthMm}×${result.sheetHeightMm} mm · Kerf ${result.kerfMm} mm · ` +
+    `Sheets ${result.totalSheets} · Waste ${result.totalWastePercent.toFixed(1)}% · ` +
+    `Efficiency ${result.overallEfficiencyPercent.toFixed(1)}%`;
+  pdf.text(statsLine, margin, y);
+  y += 5;
+
+  if (
+    options?.costPerSheet != null &&
+    options.costPerSheet > 0 &&
+    options.totalProjectCost != null
+  ) {
+    pdf.text(
+      `Cost: ${options.costPerSheet.toFixed(2)} per sheet · Total ${options.totalProjectCost.toFixed(2)}`,
+      margin,
+      y
+    );
+    y += 5;
+  }
+
+  y += 4;
+
+  const imgData = canvas.toDataURL("image/png", 1.0);
   let imgW = pageW - margin * 2;
   let imgH = (canvas.height / canvas.width) * imgW;
   const maxImgH = pageH - y - margin;
-  if (imgH > maxImgH && maxImgH > 20) {
+  if (imgH > maxImgH && maxImgH > 24) {
     const s = maxImgH / imgH;
     imgH = maxImgH;
     imgW *= s;
@@ -45,41 +80,61 @@ export function downloadLayoutPdf(
   pdf.save(`smartcut-layout-${sanitize(projectName)}.pdf`);
 }
 
+export interface SummaryExportOptions {
+  costPerSheet?: number;
+  totalProjectCost?: number;
+}
+
 export function downloadSummaryTxt(
   projectName: string,
-  result: OptimizationResult
+  result: OptimizationResult,
+  options?: SummaryExportOptions
 ): void {
   const lines: string[] = [
-    "SMARTCUT – Summary report",
+    "SmartCut — Summary report",
     `Project: ${projectName}`,
     `Generated: ${new Date().toISOString()}`,
     "",
-    `Standard sheet: ${SHEET_WIDTH_MM} × ${SHEET_HEIGHT_MM} mm`,
+    `Sheet size: ${result.sheetWidthMm} × ${result.sheetHeightMm} mm`,
+    `Kerf (cut thickness): ${result.kerfMm} mm`,
     `Total sheets: ${result.totalSheets}`,
+    `Total pieces (part count): ${result.totalPieceCount}`,
+    `Total material area (nominal): ${(result.totalMaterialAreaMm2 / 1_000_000).toFixed(3)} m²`,
     `Total waste: ${result.totalWastePercent.toFixed(2)}%`,
     `Overall efficiency: ${result.overallEfficiencyPercent.toFixed(2)}%`,
     "",
-    "Per material:",
   ];
+  if (
+    options?.costPerSheet != null &&
+    options.costPerSheet > 0 &&
+    options.totalProjectCost != null
+  ) {
+    lines.push(`Cost per sheet: ${options.costPerSheet.toFixed(2)}`);
+    lines.push(`Estimated project cost: ${options.totalProjectCost.toFixed(2)}`);
+    lines.push("");
+  }
+  lines.push("Per material:");
   for (const m of result.byMaterial) {
     lines.push(
       `  ${m.material}: ${m.totalSheets} sheet(s), waste ${m.wastePercent.toFixed(2)}%`
     );
   }
   if (result.oversizeParts.length > 0) {
-    lines.push("", "Oversize pieces (not placed on a standard sheet):");
+    lines.push("", "Oversize pieces (not placed):");
     for (const o of result.oversizeParts) {
       lines.push(
         `  ${o.name}: ${Math.round(o.widthMm)}×${Math.round(o.heightMm)} mm (${o.material})`
       );
     }
   }
-  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const blob = new Blob([lines.join("\n")], {
+    type: "text/plain;charset=utf-8",
+  });
   triggerDownload(blob, `smartcut-summary-${sanitize(projectName)}.txt`);
 }
 
 function sanitize(name: string): string {
-  return name.replace(/[^\w\-]+/g, "-").slice(0, 48) || "project";
+  return name.replace(/[^\w-]+/g, "-").slice(0, 48) || "project";
 }
 
 function triggerDownload(blob: Blob, filename: string): void {

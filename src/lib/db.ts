@@ -15,6 +15,13 @@ export interface ProjectRecord {
   name: string;
   updatedAt: number;
   parts: ProjectPartRow[];
+  /** Saw blade kerf (mm). Omitted on legacy rows → treated as 3 in the store. */
+  kerfMm?: number;
+  /** Sheet stock size (mm). Defaults 2440×1220. */
+  sheetWidthMm?: number;
+  sheetHeightMm?: number;
+  /** Cost per sheet (same currency you use everywhere). */
+  costPerSheet?: number;
 }
 
 class SmartcutDB extends Dexie {

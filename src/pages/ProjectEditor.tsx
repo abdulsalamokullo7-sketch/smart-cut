@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  DEFAULT_SHEET_HEIGHT_MM,
+  DEFAULT_SHEET_WIDTH_MM,
+} from "@/engine/sheet";
 import type { MaterialType } from "@/engine/types";
 import {
   materialLabel,
@@ -17,6 +21,7 @@ export function ProjectEditor() {
     hydrate,
     getProject,
     renameProject,
+    saveProject,
     addPart,
     updatePart,
     removePart,
@@ -31,16 +36,38 @@ export function ProjectEditor() {
     material: "MDF" as MaterialType,
   });
   const [projectTitle, setProjectTitle] = useState("");
+  const [kerfDraft, setKerfDraft] = useState("3");
+  const [sheetWDraft, setSheetWDraft] = useState(String(DEFAULT_SHEET_WIDTH_MM));
+  const [sheetHDraft, setSheetHDraft] = useState(String(DEFAULT_SHEET_HEIGHT_MM));
+  const [costDraft, setCostDraft] = useState("0");
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
 
   const project = id ? getProject(id) : undefined;
+  const projectId = project?.id;
+  const projectName = project?.name;
+  const projectKerfMm = project?.kerfMm;
+  const projectSheetW = project?.sheetWidthMm;
+  const projectSheetH = project?.sheetHeightMm;
+  const projectCostPerSheet = project?.costPerSheet;
 
   useEffect(() => {
-    if (project) setProjectTitle(project.name);
-  }, [project]);
+    if (projectName != null) setProjectTitle(projectName);
+  }, [projectId, projectName]);
+
+  useEffect(() => {
+    if (projectId == null) return;
+    setKerfDraft(String(projectKerfMm ?? 3));
+  }, [projectId, projectKerfMm]);
+
+  useEffect(() => {
+    if (projectId == null) return;
+    setSheetWDraft(String(projectSheetW ?? DEFAULT_SHEET_WIDTH_MM));
+    setSheetHDraft(String(projectSheetH ?? DEFAULT_SHEET_HEIGHT_MM));
+    setCostDraft(String(projectCostPerSheet ?? 0));
+  }, [projectId, projectSheetW, projectSheetH, projectCostPerSheet]);
 
   const summary = useMemo(
     () => (project ? summarizeParts(project.parts) : null),
@@ -91,13 +118,13 @@ export function ProjectEditor() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 max-w-xl">
+    <div className="space-y-10">
+      <div className="flex flex-wrap items-start justify-between gap-6">
+        <div className="min-w-0 flex-1 max-w-2xl">
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Project name</span>
+            <span className="text-sm font-semibold text-slate-700">Project name</span>
             <input
-              className="mt-1 w-full rounded-lg border border-workshop-300 bg-white px-4 py-2 text-2xl font-bold text-workshop-900 outline-none focus:ring-2 focus:ring-workshop-500"
+              className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-2xl font-bold text-slate-900 outline-none focus:border-workshop-500 focus:ring-0"
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
               onBlur={() => {
@@ -108,28 +135,150 @@ export function ProjectEditor() {
               }}
             />
           </label>
-          <p className="text-slate-600 mt-2">Add parts, then open cutting results.</p>
+          <p className="text-slate-600 mt-3 text-lg">
+            Add parts, then open cutting results.
+          </p>
+          <div className="mt-4 max-w-xs">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                Kerf (cut thickness, mm)
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={0.5}
+                className="mt-1 w-full rounded-lg border border-workshop-300 bg-workshop-50 px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-workshop-500"
+                value={kerfDraft}
+                onChange={(e) => setKerfDraft(e.target.value)}
+                onBlur={() => {
+                  if (!project) return;
+                  const v = parseFloat(kerfDraft);
+                  if (!Number.isFinite(v) || v < 0) {
+                    setKerfDraft(String(project.kerfMm ?? 3));
+                    return;
+                  }
+                  void saveProject({ ...project, kerfMm: v });
+                }}
+              />
+            </label>
+            <p className="text-xs text-slate-500 mt-1">
+              Extra spacing between parts on the sheet (blade width).
+            </p>
+          </div>
+
+          <div className="mt-6 max-w-4xl">
+            <h3 className="text-sm font-semibold text-workshop-900 mb-3">
+              Sheet stock & cost
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">
+                  Sheet width (mm)
+                </span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={50}
+                  className="mt-1 w-full rounded-lg border border-workshop-300 bg-workshop-50 px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-workshop-500"
+                  value={sheetWDraft}
+                  onChange={(e) => setSheetWDraft(e.target.value)}
+                  onBlur={() => {
+                    if (!project) return;
+                    const v = parseFloat(sheetWDraft);
+                    if (!Number.isFinite(v) || v < 50) {
+                      setSheetWDraft(
+                        String(project.sheetWidthMm ?? DEFAULT_SHEET_WIDTH_MM)
+                      );
+                      return;
+                    }
+                    void saveProject({
+                      ...project,
+                      sheetWidthMm: Math.min(8000, v),
+                    });
+                  }}
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">
+                  Sheet height (mm)
+                </span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={50}
+                  className="mt-1 w-full rounded-lg border border-workshop-300 bg-workshop-50 px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-workshop-500"
+                  value={sheetHDraft}
+                  onChange={(e) => setSheetHDraft(e.target.value)}
+                  onBlur={() => {
+                    if (!project) return;
+                    const v = parseFloat(sheetHDraft);
+                    if (!Number.isFinite(v) || v < 50) {
+                      setSheetHDraft(
+                        String(project.sheetHeightMm ?? DEFAULT_SHEET_HEIGHT_MM)
+                      );
+                      return;
+                    }
+                    void saveProject({
+                      ...project,
+                      sheetHeightMm: Math.min(8000, v),
+                    });
+                  }}
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">
+                  Cost per sheet
+                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step={0.01}
+                  className="mt-1 w-full rounded-lg border border-workshop-300 bg-workshop-50 px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-workshop-500"
+                  value={costDraft}
+                  onChange={(e) => setCostDraft(e.target.value)}
+                  onBlur={() => {
+                    if (!project) return;
+                    const v = parseFloat(costDraft);
+                    if (!Number.isFinite(v) || v < 0) {
+                      setCostDraft(String(project.costPerSheet ?? 0));
+                      return;
+                    }
+                    void saveProject({ ...project, costPerSheet: v });
+                  }}
+                />
+                <span className="text-xs text-slate-500 mt-1 block">
+                  Your currency; used for project total on results.
+                </span>
+              </label>
+            </div>
+            <p className="text-xs text-slate-500 mt-2">
+              Default stock is {DEFAULT_SHEET_WIDTH_MM}×{DEFAULT_SHEET_HEIGHT_MM}{" "}
+              mm.
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50"
+            className="min-h-[52px] px-6 rounded-xl border-2 border-slate-300 text-lg font-semibold hover:bg-slate-50"
             onClick={() => navigate(-1)}
           >
             Back
           </button>
           <Link
             to={`/project/${id}/cutting`}
-            className="rounded-lg bg-workshop-700 text-white px-4 py-2 text-sm font-semibold hover:bg-workshop-800 shadow"
+            className="min-h-[52px] px-8 inline-flex items-center justify-center rounded-xl bg-workshop-700 text-white text-lg font-semibold hover:bg-workshop-800 shadow"
           >
             View cutting plan
           </Link>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-workshop-200 bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-workshop-900 mb-4">Add part</h2>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900 mb-5">Add part</h2>
           <form onSubmit={onAddPart} className="space-y-4">
             <label className="block">
               <span className="text-sm font-medium text-slate-700">Name</span>
@@ -219,9 +368,9 @@ export function ProjectEditor() {
           </form>
         </section>
 
-        <section className="rounded-2xl border border-workshop-200 bg-white p-5 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="font-semibold text-workshop-900">Parts</h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-sm flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <h2 className="text-lg font-bold text-slate-900">Parts</h2>
             {summary && (
               <div className="text-sm text-slate-600 text-right">
                 <div>
