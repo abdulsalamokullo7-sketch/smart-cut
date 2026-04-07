@@ -119,12 +119,12 @@ export function ProjectEditor() {
 
   return (
     <div className="space-y-10">
-      <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1 max-w-2xl">
           <label className="block">
             <span className="text-sm font-semibold text-slate-700">Project name</span>
             <input
-              className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-2xl font-bold text-slate-900 outline-none focus:border-workshop-500 focus:ring-0"
+              className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-xl sm:text-2xl font-bold text-slate-900 outline-none focus:border-workshop-500 focus:ring-0"
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
               onBlur={() => {
@@ -135,7 +135,7 @@ export function ProjectEditor() {
               }}
             />
           </label>
-          <p className="text-slate-600 mt-3 text-lg">
+          <p className="text-slate-600 mt-3 text-base sm:text-lg leading-relaxed">
             Add parts, then open cutting results.
           </p>
           <div className="mt-4 max-w-xs">
@@ -259,17 +259,17 @@ export function ProjectEditor() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full sm:w-auto">
           <button
             type="button"
-            className="min-h-[52px] px-6 rounded-xl border-2 border-slate-300 text-lg font-semibold hover:bg-slate-50"
+            className="touch-manipulation min-h-[52px] w-full sm:w-auto px-6 rounded-xl border-2 border-slate-300 text-base sm:text-lg font-semibold hover:bg-slate-50"
             onClick={() => navigate(-1)}
           >
             Back
           </button>
           <Link
             to={`/project/${id}/cutting`}
-            className="min-h-[52px] px-8 inline-flex items-center justify-center rounded-xl bg-workshop-700 text-white text-lg font-semibold hover:bg-workshop-800 shadow"
+            className="touch-manipulation min-h-[52px] w-full sm:w-auto px-8 inline-flex items-center justify-center rounded-xl bg-workshop-700 text-white text-base sm:text-lg font-semibold hover:bg-workshop-800 shadow"
           >
             View cutting plan
           </Link>
@@ -361,7 +361,7 @@ export function ProjectEditor() {
             </div>
             <button
               type="submit"
-              className="w-full rounded-lg bg-workshop-600 text-white font-semibold py-3 hover:bg-workshop-700"
+              className="touch-manipulation w-full min-h-[52px] rounded-lg bg-workshop-600 text-white text-base font-semibold py-3 hover:bg-workshop-700"
             >
               Add to list
             </button>
@@ -389,15 +389,127 @@ export function ProjectEditor() {
             )}
           </div>
 
-          <div className="overflow-x-auto flex-1 -mx-2">
-            <table className="min-w-full text-sm">
+          <ul className="md:hidden space-y-4 pb-2">
+            {project.parts.length === 0 && (
+              <li className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-base text-slate-600">
+                No parts yet. Use the form to add panels and shelves.
+              </li>
+            )}
+            {project.parts.map((part) => (
+              <li
+                key={`m-${part.id}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3"
+              >
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-700">Name</span>
+                  <input
+                    className="mt-1 w-full rounded-lg border border-workshop-300 bg-white px-3 py-3 text-base outline-none focus:ring-2 focus:ring-workshop-500"
+                    value={part.name}
+                    onChange={(e) =>
+                      void updatePart(id, part.id, { name: e.target.value })
+                    }
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="text-sm font-medium text-slate-700">W (mm)</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      className="mt-1 w-full rounded-lg border border-workshop-300 bg-white px-3 py-3 text-base"
+                      value={part.widthMm}
+                      onChange={(e) =>
+                        void updatePart(id, part.id, {
+                          widthMm: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-sm font-medium text-slate-700">H (mm)</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      className="mt-1 w-full rounded-lg border border-workshop-300 bg-white px-3 py-3 text-base"
+                      value={part.heightMm}
+                      onChange={(e) =>
+                        void updatePart(id, part.id, {
+                          heightMm: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="text-sm font-medium text-slate-700">Qty</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      className="mt-1 w-full rounded-lg border border-workshop-300 bg-white px-3 py-3 text-base"
+                      value={part.quantity}
+                      onChange={(e) =>
+                        void updatePart(id, part.id, {
+                          quantity: Math.max(
+                            1,
+                            Math.floor(Number(e.target.value) || 1)
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-sm font-medium text-slate-700">Material</span>
+                    <select
+                      className="mt-1 w-full rounded-lg border border-workshop-300 bg-white px-3 py-3 text-base"
+                      value={part.material}
+                      onChange={(e) =>
+                        void updatePart(id, part.id, {
+                          material: e.target.value as MaterialType,
+                        })
+                      }
+                    >
+                      {MATERIALS.map((m) => (
+                        <option key={m} value={m}>
+                          {materialLabel(m)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    className="touch-manipulation min-h-[48px] rounded-lg border border-workshop-300 text-workshop-800 font-semibold text-base hover:bg-workshop-50"
+                    onClick={() => void duplicatePart(id, part.id)}
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    className="touch-manipulation min-h-[48px] rounded-lg border border-red-200 text-red-800 font-semibold text-base hover:bg-red-50"
+                    onClick={() => {
+                      if (confirm("Remove this part?"))
+                        void removePart(id, part.id);
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden md:block overflow-x-auto flex-1 -mx-2">
+            <table className="min-w-full text-base">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-workshop-200">
-                  <th className="px-2 py-2">Name</th>
-                  <th className="px-2 py-2">W×H (mm)</th>
-                  <th className="px-2 py-2">Qty</th>
-                  <th className="px-2 py-2">Material</th>
-                  <th className="px-2 py-2 text-right">Actions</th>
+                  <th className="px-3 py-3 text-sm font-semibold">Name</th>
+                  <th className="px-3 py-3 text-sm font-semibold">W×H (mm)</th>
+                  <th className="px-3 py-3 text-sm font-semibold">Qty</th>
+                  <th className="px-3 py-3 text-sm font-semibold">Material</th>
+                  <th className="px-3 py-3 text-right text-sm font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -416,9 +528,9 @@ export function ProjectEditor() {
                       key={part.id}
                       className="border-b border-workshop-100 align-top"
                     >
-                      <td className="px-2 py-2 font-medium text-slate-800">
+                      <td className="px-3 py-3 font-medium text-slate-800">
                         <input
-                          className="w-full min-w-[8rem] rounded border border-transparent hover:border-workshop-200 px-1 py-0.5"
+                          className="w-full min-w-[8rem] rounded border border-transparent hover:border-workshop-200 px-2 py-1.5 text-base"
                           value={part.name}
                           onChange={(e) =>
                             void updatePart(id, part.id, {
@@ -427,11 +539,11 @@ export function ProjectEditor() {
                           }
                         />
                       </td>
-                      <td className="px-2 py-2">
-                        <div className="flex gap-1">
+                      <td className="px-3 py-3">
+                        <div className="flex gap-1 items-center">
                           <input
                             type="number"
-                            className="w-16 rounded border border-workshop-200 px-1 py-0.5"
+                            className="w-16 sm:w-20 rounded border border-workshop-200 px-2 py-1.5 text-base min-h-[40px]"
                             value={part.widthMm}
                             onChange={(e) =>
                               void updatePart(id, part.id, {
@@ -442,7 +554,7 @@ export function ProjectEditor() {
                           <span className="text-slate-400">×</span>
                           <input
                             type="number"
-                            className="w-16 rounded border border-workshop-200 px-1 py-0.5"
+                            className="w-16 sm:w-20 rounded border border-workshop-200 px-2 py-1.5 text-base min-h-[40px]"
                             value={part.heightMm}
                             onChange={(e) =>
                               void updatePart(id, part.id, {
@@ -452,11 +564,11 @@ export function ProjectEditor() {
                           />
                         </div>
                       </td>
-                      <td className="px-2 py-2">
+                      <td className="px-3 py-3">
                         <input
                           type="number"
                           min={1}
-                          className="w-14 rounded border border-workshop-200 px-1 py-0.5"
+                          className="w-16 rounded border border-workshop-200 px-2 py-1.5 text-base min-h-[40px]"
                           value={part.quantity}
                           onChange={(e) =>
                             void updatePart(id, part.id, {
@@ -468,9 +580,9 @@ export function ProjectEditor() {
                           }
                         />
                       </td>
-                      <td className="px-2 py-2">
+                      <td className="px-3 py-3">
                         <select
-                          className="rounded border border-workshop-200 px-1 py-0.5 max-w-[7rem]"
+                          className="rounded border border-workshop-200 px-2 py-1.5 text-base max-w-[9rem] min-h-[40px]"
                           value={part.material}
                           onChange={(e) =>
                             void updatePart(id, part.id, {
@@ -485,17 +597,17 @@ export function ProjectEditor() {
                           ))}
                         </select>
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                      <td className="px-3 py-3 text-right whitespace-nowrap">
                         <button
                           type="button"
-                          className="text-workshop-700 hover:underline mr-2"
+                          className="touch-manipulation text-workshop-700 font-medium hover:underline mr-3 min-h-[44px] px-1 inline-flex items-center"
                           onClick={() => void duplicatePart(id, part.id)}
                         >
                           Duplicate
                         </button>
                         <button
                           type="button"
-                          className="text-red-700 hover:underline"
+                          className="touch-manipulation text-red-700 font-medium hover:underline min-h-[44px] px-1 inline-flex items-center"
                           onClick={() => {
                             if (confirm("Remove this part?"))
                               void removePart(id, part.id);

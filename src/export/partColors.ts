@@ -10,7 +10,7 @@ export function workshopPartColor(id: string): { fill: string; stroke: string } 
     h = (h * 31 + id.charCodeAt(i)) % 360;
   }
   return {
-    fill: `hsla(${h}, 42%, 90%, 0.98)`,
-    stroke: `hsla(${h}, 38%, 38%, 0.92)`,
+    fill: `hsla(${h}, 48%, 91%, 0.99)`,
+    stroke: `hsla(${h}, 45%, 34%, 0.96)`,
   };
 }
