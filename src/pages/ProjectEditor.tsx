@@ -10,6 +10,7 @@ import {
   summarizeParts,
   useProjectStore,
 } from "@/store/useProjectStore";
+import { FurniturePreview } from "@/components/FurniturePreview.jsx";
 
 const MATERIALS: MaterialType[] = ["MDF", "plywood", "block board"];
 
@@ -40,6 +41,7 @@ export function ProjectEditor() {
   const [sheetWDraft, setSheetWDraft] = useState(String(DEFAULT_SHEET_WIDTH_MM));
   const [sheetHDraft, setSheetHDraft] = useState(String(DEFAULT_SHEET_HEIGHT_MM));
   const [costDraft, setCostDraft] = useState("0");
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     void hydrate();
@@ -266,6 +268,13 @@ export function ProjectEditor() {
             onClick={() => navigate(-1)}
           >
             Back
+          </button>
+          <button
+            type="button"
+            className="touch-manipulation min-h-[52px] w-full sm:w-auto px-6 rounded-xl border-2 border-workshop-300 bg-white text-workshop-900 text-base sm:text-lg font-semibold hover:bg-workshop-50"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview Furniture
           </button>
           <Link
             to={`/project/${id}/cutting`}
@@ -624,6 +633,46 @@ export function ProjectEditor() {
           </div>
         </section>
       </div>
+
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Furniture preview"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPreviewOpen(false);
+          }}
+        >
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" />
+          <div className="relative w-full max-w-5xl max-h-[88vh] overflow-auto rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 py-4">
+              <div className="min-w-0">
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Furniture Preview
+                </div>
+                <div className="text-lg sm:text-xl font-bold text-slate-900 truncate">
+                  {project.name}
+                </div>
+                <p className="text-sm text-slate-600 mt-1">
+                  Simple 2D helper view (top + front) based on your parts list.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="touch-manipulation min-h-[44px] px-4 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-semibold hover:bg-slate-50 shrink-0"
+                onClick={() => setPreviewOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6">
+              <FurniturePreview parts={project.parts} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
